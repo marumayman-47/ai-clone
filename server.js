@@ -71,7 +71,7 @@ app.post("/api/chat", async (req, res) => {
     });
   }
 });
-
+/** 
 // 🟦 Chat مع الوثائق (RAG)
 app.post("/api/chat-docs", async (req, res) => {
   try {
@@ -97,7 +97,7 @@ app.post("/api/chat-docs", async (req, res) => {
     console.error(err);
     res.status(500).json({ error: err.message });
   }
-});
+});*/
 
 // Health check
 app.get("/api/health", (req, res) => {
