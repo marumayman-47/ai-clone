@@ -55,7 +55,7 @@ app.get("/api/health", (req, res) => {
 
 // Serve frontend index.html on root
 app.get("/", (req, res) => {
-  res.sendFile(path.join(__dirname, "../frontend/index.html"));
+  res.sendFile(path.join(__dirname, "./index.html"));
 });
 
 app.listen(PORT, () => {
