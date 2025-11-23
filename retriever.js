@@ -56,8 +56,8 @@ async function retrieveRelevantChunks(question, topK = 5) {
   // 3️⃣ ترتيب من الأعلى للأقل
   scored.sort((a, b) => b.score - a.score);
 
-  // 4️⃣ إعادة أفضل topK
-  return scored.slice(0, topK);
+  // 4️⃣ إعادة أفضل topK كنصوص فقط
+  return scored.slice(0, topK).map((chunk) => chunk.text);
 }
 
 module.exports = { retrieveRelevantChunks };

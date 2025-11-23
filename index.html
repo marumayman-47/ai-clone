@@ -1,139 +1,171 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ChatGPT Clone</title>
     <script src="https://cdn.tailwindcss.com"></script>
-</head>
-<body class="bg-gray-50">
+  </head>
+  <body class="bg-gray-50">
     <!-- Header -->
     <div class="bg-white border-b border-gray-200 p-4 shadow-sm">
-        <div class="max-w-4xl mx-auto">
-            <h1 class="text-xl font-semibold text-gray-800">ChatGPT Clone</h1>
-        </div>
+      <div class="max-w-4xl mx-auto">
+        <h1 class="text-xl font-semibold text-gray-800">ChatGPT Clone</h1>
+      </div>
     </div>
 
     <!-- Chat Container -->
     <div class="max-w-4xl mx-auto h-screen flex flex-col">
-        
-        <!-- Messages Area -->
-        <div id="messages" class="flex-1 overflow-y-auto py-8 px-4">
-            <div id="welcome" class="text-center text-gray-500 mt-20">
-                <svg class="w-16 h-16 mx-auto mb-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path>
-                </svg>
-                <p class="text-lg">Start a conversation!</p>
-            </div>
+      <!-- Messages Area -->
+      <div id="messages" class="flex-1 overflow-y-auto py-8 px-4">
+        <div id="welcome" class="text-center text-gray-500 mt-20">
+          <svg
+            class="w-16 h-16 mx-auto mb-4 text-gray-400"
+            fill="none"
+            stroke="currentColor"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="2"
+              d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"
+            ></path>
+          </svg>
+          <p class="text-lg">Start a conversation!</p>
         </div>
+      </div>
 
-        <!-- Input Area -->
-        <div class="bg-white border-t border-gray-200 p-4">
-            <div class="flex gap-2">
-                <input 
-                    type="text" 
-                    id="messageInput"
-                    placeholder="Send a message..."
-                    class="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-                <button 
-                    id="sendBtn"
-                    class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center gap-2"
-                >
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
-                    </svg>
-                </button>
-            </div>
+      <!-- Above input area -->
+      <div class="flex items-center gap-2 mb-2 px-4">
+        <input type="checkbox" id="useDocs" />
+        <label for="useDocs" class="text-gray-700"
+          >Use my docs (RAG mode)</label
+        >
+      </div>
+
+      <!-- Input Area -->
+      <div class="bg-white border-t border-gray-200 p-4">
+        <div class="flex gap-2">
+          <input
+            type="text"
+            id="messageInput"
+            placeholder="Send a message..."
+            class="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+          />
+          <button
+            id="sendBtn"
+            class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed flex items-center gap-2"
+          >
+            <svg
+              class="w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"
+              ></path>
+            </svg>
+          </button>
         </div>
+      </div>
     </div>
 
     <script>
-        const API_URL = 'http://localhost:3001/api/chat';
-        const messagesContainer = document.getElementById('messages');
-        const messageInput = document.getElementById('messageInput');
-        const sendBtn = document.getElementById('sendBtn');
-        const welcome = document.getElementById('welcome');
-        
-        let messages = [];
-        let isLoading = false;
+      const API_URL = "http://localhost:3001/api/chat";
+      const messagesContainer = document.getElementById("messages");
+      const messageInput = document.getElementById("messageInput");
+      const sendBtn = document.getElementById("sendBtn");
+      const welcome = document.getElementById("welcome");
+      const useDocsCheckbox = document.getElementById("useDocs");
 
-        // Send message on button click
-        sendBtn.addEventListener('click', sendMessage);
+      let messages = [];
+      let isLoading = false;
 
-        // Send message on Enter key
-        messageInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' && !isLoading) {
-                sendMessage();
-            }
-        });
+      // Send message on button click
+      sendBtn.addEventListener("click", sendMessage);
 
-        async function sendMessage() {
-            const content = messageInput.value.trim();
-            if (!content || isLoading) return;
-
-            // Hide welcome message
-            if (welcome) welcome.style.display = 'none';
-
-            // Add user message
-            const userMessage = { role: 'user', content };
-            messages.push(userMessage);
-            addMessageToUI(userMessage);
-            
-            messageInput.value = '';
-            isLoading = true;
-            sendBtn.disabled = true;
-
-            // Show loading indicator
-            const loadingId = showLoading();
-
-            try {
-                const response = await fetch(API_URL, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ messages })
-                });
-
-                removeLoading(loadingId);
-
-                if (!response.ok) {
-                    const error = await response.json();
-                    throw new Error(error.error || `API Error: ${response.status}`);
-                }
-
-                const data = await response.json();
-                const assistantMessage = {
-                    role: 'assistant',
-                    content: data.message
-                };
-                
-                messages.push(assistantMessage);
-                addMessageToUI(assistantMessage);
-
-            } catch (error) {
-                removeLoading(loadingId);
-                console.error('Error:', error);
-                const errorMessage = {
-                    role: 'assistant',
-                    content: `Error: ${error.message}. Please ensure the backend server is running.`
-                };
-                messages.push(errorMessage);
-                addMessageToUI(errorMessage);
-            } finally {
-                isLoading = false;
-                sendBtn.disabled = false;
-                messageInput.focus();
-            }
+      // Send message on Enter key
+      messageInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !isLoading) {
+          sendMessage();
         }
+      });
 
-        function addMessageToUI(message) {
-            const messageDiv = document.createElement('div');
-            messageDiv.className = `flex gap-4 mb-6 ${message.role === 'user' ? 'justify-end' : 'justify-start'}`;
-            
-            if (message.role === 'assistant') {
-                messageDiv.innerHTML = `
+      async function sendMessage() {
+        const content = messageInput.value.trim();
+        if (!content || isLoading) return;
+
+        // Hide welcome message
+        if (welcome) welcome.style.display = "none";
+
+        // Add user message
+        const userMessage = { role: "user", content };
+        messages.push(userMessage);
+        addMessageToUI(userMessage);
+
+        messageInput.value = "";
+        isLoading = true;
+        sendBtn.disabled = true;
+
+        // Show loading indicator
+        const loadingId = showLoading();
+
+        try {
+          const response = await fetch(API_URL, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              messages,
+              useDocs: useDocsCheckbox.checked,
+            }),
+          });
+
+          removeLoading(loadingId);
+
+          if (!response.ok) {
+            const error = await response.json();
+            throw new Error(error.error || `API Error: ${response.status}`);
+          }
+
+          const data = await response.json();
+          const assistantMessage = {
+            role: "assistant",
+            content: data.message,
+          };
+
+          messages.push(assistantMessage);
+          addMessageToUI(assistantMessage);
+        } catch (error) {
+          removeLoading(loadingId);
+          console.error("Error:", error);
+          const errorMessage = {
+            role: "assistant",
+            content: `Error: ${error.message}. Please ensure the backend server is running.`,
+          };
+          messages.push(errorMessage);
+          addMessageToUI(errorMessage);
+        } finally {
+          isLoading = false;
+          sendBtn.disabled = false;
+          messageInput.focus();
+        }
+      }
+
+      function addMessageToUI(message) {
+        const messageDiv = document.createElement("div");
+        messageDiv.className = `flex gap-4 mb-6 ${
+          message.role === "user" ? "justify-end" : "justify-start"
+        }`;
+
+        if (message.role === "assistant") {
+          messageDiv.innerHTML = `
                     <div class="flex-shrink-0">
                         <div class="w-8 h-8 bg-green-600 rounded-full flex items-center justify-center">
                             <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -142,13 +174,17 @@
                         </div>
                     </div>
                     <div class="max-w-2xl px-4 py-3 rounded-lg bg-white text-gray-800 border border-gray-200">
-                        <p class="whitespace-pre-wrap">${escapeHtml(message.content)}</p>
+                        <p class="whitespace-pre-wrap">${escapeHtml(
+                          message.content
+                        )}</p>
                     </div>
                 `;
-            } else {
-                messageDiv.innerHTML = `
+        } else {
+          messageDiv.innerHTML = `
                     <div class="max-w-2xl px-4 py-3 rounded-lg bg-blue-600 text-white">
-                        <p class="whitespace-pre-wrap">${escapeHtml(message.content)}</p>
+                        <p class="whitespace-pre-wrap">${escapeHtml(
+                          message.content
+                        )}</p>
                     </div>
                     <div class="flex-shrink-0">
                         <div class="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center">
@@ -158,18 +194,18 @@
                         </div>
                     </div>
                 `;
-            }
-            
-            messagesContainer.appendChild(messageDiv);
-            messagesContainer.scrollTop = messagesContainer.scrollHeight;
         }
 
-        function showLoading() {
-            const loadingDiv = document.createElement('div');
-            const loadingId = 'loading-' + Date.now();
-            loadingDiv.id = loadingId;
-            loadingDiv.className = 'flex gap-4 mb-6';
-            loadingDiv.innerHTML = `
+        messagesContainer.appendChild(messageDiv);
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+      }
+
+      function showLoading() {
+        const loadingDiv = document.createElement("div");
+        const loadingId = "loading-" + Date.now();
+        loadingDiv.id = loadingId;
+        loadingDiv.className = "flex gap-4 mb-6";
+        loadingDiv.innerHTML = `
                 <div class="flex-shrink-0">
                     <div class="w-8 h-8 bg-green-600 rounded-full flex items-center justify-center">
                         <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -185,24 +221,24 @@
                     </div>
                 </div>
             `;
-            messagesContainer.appendChild(loadingDiv);
-            messagesContainer.scrollTop = messagesContainer.scrollHeight;
-            return loadingId;
-        }
+        messagesContainer.appendChild(loadingDiv);
+        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        return loadingId;
+      }
 
-        function removeLoading(loadingId) {
-            const loadingDiv = document.getElementById(loadingId);
-            if (loadingDiv) loadingDiv.remove();
-        }
+      function removeLoading(loadingId) {
+        const loadingDiv = document.getElementById(loadingId);
+        if (loadingDiv) loadingDiv.remove();
+      }
 
-        function escapeHtml(text) {
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
-        }
+      function escapeHtml(text) {
+        const div = document.createElement("div");
+        div.textContent = text;
+        return div.innerHTML;
+      }
 
-        // Focus input on load
-        messageInput.focus();
+      // Focus input on load
+      messageInput.focus();
     </script>
-</body>
+  </body>
 </html>

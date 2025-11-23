@@ -21,7 +21,7 @@ const client = new OpenAI({
 // Chat عادي (كما كان عندك)
 app.post("/api/chat", async (req, res) => {
   try {
-    const { messages } = req.body;
+    const { messages, useDocs } = req.body;
 
     if (!messages || !Array.isArray(messages)) {
       return res
@@ -29,12 +29,34 @@ app.post("/api/chat", async (req, res) => {
         .json({ error: "Messages array is required (role + content)" });
     }
 
+    let promptInput = messages.map((m) => ({
+      role: m.role,
+      content: m.content,
+    }));
+
+    // لو اختار RAG
+    if (useDocs) {
+      try {
+        const lastUserMessage = messages[messages.length - 1].content;
+        console.log("User question:", lastUserMessage);
+        const relevantChunks = await retrieveRelevantChunks(lastUserMessage);
+        console.log("Relevant chunks:", relevantChunks);
+        const context = relevantChunks.join("\n\n");
+        promptInput.push({
+          role: "user",
+          content: "Context from docs:\n" + context,
+        });
+      } catch (err) {
+        console.error("RAG Error:", err);
+        return res
+          .status(500)
+          .json({ error: "RAG failed", details: err.message });
+      }
+    }
+
     const response = await client.responses.create({
       model: "gpt-4o-mini",
-      input: messages.map((m) => ({
-        role: m.role,
-        content: m.content,
-      })),
+      input: promptInput,
     });
 
     res.json({
