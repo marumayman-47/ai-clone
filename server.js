@@ -4,6 +4,9 @@ require("dotenv").config();
 const OpenAI = require("openai");
 const path = require("path");
 
+// 🟦 استيراد الـ retriever الجديد
+const { retrieveRelevantChunks } = require("./retriever");
+
 const app = express();
 app.use(cors());
 app.use(express.json());
@@ -15,7 +18,7 @@ const client = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY,
 });
 
-// Chat endpoint (باستخدام API الجديدة)
+// Chat عادي (كما كان عندك)
 app.post("/api/chat", async (req, res) => {
   try {
     const { messages } = req.body;
@@ -26,7 +29,6 @@ app.post("/api/chat", async (req, res) => {
         .json({ error: "Messages array is required (role + content)" });
     }
 
-    // إرسال طلب إلى API الجديدة v1/responses
     const response = await client.responses.create({
       model: "gpt-4o-mini",
       input: messages.map((m) => ({
@@ -45,6 +47,33 @@ app.post("/api/chat", async (req, res) => {
       error: "Internal server error",
       details: error.message,
     });
+  }
+});
+
+// 🟦 Chat مع الوثائق (RAG)
+app.post("/api/chat-docs", async (req, res) => {
+  try {
+    const { question } = req.body;
+    if (!question)
+      return res.status(400).json({ error: "Question is required" });
+
+    // 1️⃣ استرجاع أفضل 5 chunks ذات صلة
+    const relevantChunks = await retrieveRelevantChunks(question, 5);
+
+    // 2️⃣ دمجها مع السؤال في prompt واحد
+    const contextText = relevantChunks.map((c) => c.text).join("\n---\n");
+    const prompt = `Answer the question using the context below:\n\n${contextText}\n\nQuestion: ${question}\nAnswer:`;
+
+    // 3️⃣ إرسال للسيرفر ChatGPT
+    const response = await client.responses.create({
+      model: "gpt-4o-mini",
+      input: [{ role: "user", content: prompt }],
+    });
+
+    res.json({ answer: response.output_text });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: err.message });
   }
 });
 
